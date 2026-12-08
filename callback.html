@@ -41,6 +41,10 @@ document.getElementById('b').onclick = async () => {
   document.getElementById('ok').hidden = false;
 };
 history.replaceState(null, '', location.pathname); // drop the code from the address bar / history
+// If the Gumo Studio panel is running on this computer, hand the code to it directly and go back to the panel.
+if (code) fetch('http://127.0.0.1:8787/api/auth/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, state: q.get('state') }) })
+  .then(r => { if (!r.ok) throw 0; document.getElementById('t').textContent = 'TikTok connected'; document.getElementById('m').textContent = 'Returning to Gumo Studio…'; document.getElementById('b').hidden = true; setTimeout(() => location.href = 'studio.html', 900); })
+  .catch(() => {}); // panel not running (command-line flow): keep the copy button
 </script>
 </body>
 </html>

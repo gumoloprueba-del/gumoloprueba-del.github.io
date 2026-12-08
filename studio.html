@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gumo Studio · Publish to TikTok</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--ink:#1c1530;--mint:#5fe0a8;--mintd:#1f9b69;--night:#141033;--card:#211a4a;--line:#3a3170;--txt:#f3eefc;--mut:#b3aacb;--coral:#ff6b5b;--sun:#ffc93c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--txt);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:1px solid var(--line)}
+header img{width:40px;height:40px;border-radius:50%}
+header h1{font-size:20px;margin:0;color:var(--mint)}
+header .sp{flex:1}
+.acct{display:flex;align-items:center;gap:10px;background:var(--card);padding:6px 12px 6px 6px;border-radius:999px}
+.acct img{width:30px;height:30px}
+main{max-width:1100px;margin:0 auto;padding:24px}
+.card{background:var(--card);border-radius:16px;padding:20px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 12px}
+button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:11px 22px;cursor:pointer}
+button.pri{background:#fe2c55;color:#fff}
+button.sec{background:#fff;color:var(--ink)}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);padding:6px 14px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.grid{display:grid;grid-template-columns:300px 1fr;gap:22px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+video{width:100%;border-radius:12px;background:#000;aspect-ratio:9/16}
+.list{display:flex;gap:10px;flex-wrap:wrap}
+.vid{background:#2b2360;border:2px solid transparent;border-radius:12px;padding:8px 12px;cursor:pointer;font-size:14px}
+.vid.sel{border-color:var(--mint)}
+label.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--line);background:#120d33;color:var(--txt);padding:10px;font:inherit}
+select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#120d33;color:var(--txt);font:inherit}
+.mut{color:var(--mut);font-size:13px}
+.hint{color:var(--sun);font-size:13px;margin:6px 0}
+.err{color:var(--coral)}
+.ok{color:var(--mint)}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}
+.switch{position:relative;width:44px;height:24px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#4a4280;border-radius:24px;transition:.2s}
+.switch span:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--mintd)}
+.switch input:checked+span:before{transform:translateX(20px)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px}
+a{color:var(--mint)}
+#status{white-space:pre-wrap}
+.center{text-align:center;padding:40px 20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png" alt=""><h1>Gumo Studio</h1><span class="mut">Publish the studio's videos to TikTok</span>
+  <div class="sp"></div>
+  <div id="acct"></div>
+</header>
+<main>
+  <div id="offline" class="card center" hidden>
+    <h2>Gumo Studio is not running on this computer</h2>
+    <p class="mut">Start it with <code>node tiktok_panel.mjs</code> in the studio folder, then reload this page.</p>
+  </div>
+
+  <div id="login" class="card center" hidden>
+    <h2>Connect your TikTok account</h2>
+    <p class="mut">Gumo Studio uses Login Kit to read your display name and avatar, and the Content Posting API to upload and post your own videos.</p>
+    <button class="pri" id="connect">Continue with TikTok</button>
+  </div>
+
+  <div id="app" hidden>
+    <div class="card">
+      <h2>1 · Choose a video</h2>
+      <div class="list" id="list"></div>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h2>Preview</h2>
+        <video id="prev" controls playsinline></video>
+        <p class="mut" id="dur"></p>
+      </div>
+      <div class="card">
+        <h2>2 · Post details</h2>
+        <p class="mut" id="postingAs"></p>
+
+        <label class="mut" for="title">Caption</label>
+        <textarea id="title" maxlength="2200"></textarea>
+        <div class="mut"><span id="count">0</span> / 2200</div>
+
+        <div class="box">
+          <label class="mut" for="privacy">Who can view this video</label>
+          <select id="privacy"><option value="" selected disabled>Select privacy level</option></select>
+          <div class="hint" id="privHint" hidden></div>
+        </div>
+
+        <div class="box">
+          <div class="mut">Allow users to</div>
+          <label class="row"><input type="checkbox" id="cComment"> Comment</label>
+          <label class="row"><input type="checkbox" id="cDuet"> Duet</label>
+          <label class="row"><input type="checkbox" id="cStitch"> Stitch</label>
+          <div class="mut" id="interHint"></div>
+        </div>
+
+        <div class="box">
+          <label class="row"><span class="switch"><input type="checkbox" id="disclose"><span></span></span> <b>Disclose video content</b></label>
+          <div class="mut">Turn on to disclose that this video promotes goods or services in exchange for something of value. Your video could promote yourself, a third party, or both.</div>
+          <div id="discloseOpts" hidden>
+            <label class="row"><input type="checkbox" id="yourBrand"> <span><b>Your brand</b><br><span class="mut">You are promoting yourself or your own business.</span></span></label>
+            <label class="row"><input type="checkbox" id="branded"> <span><b>Branded content</b><br><span class="mut">You are promoting another brand or a third party.</span></span></label>
+            <div class="hint" id="discloseHint"></div>
+          </div>
+        </div>
+
+        <div class="box">
+          <label class="row"><span class="switch"><input type="checkbox" id="aigc" checked><span></span></span> <b>AI-generated content</b></label>
+          <div class="mut">Adds TikTok's AI-generated label. Gumo's narration uses a synthetic voice.</div>
+        </div>
+
+        <p class="mut" id="consent"></p>
+        <div class="actions">
+          <button class="pri" id="post" disabled>Post to TikTok</button>
+          <button class="sec" id="draft" disabled>Send to TikTok inbox as draft</button>
+        </div>
+        <p class="hint" id="postHint"></p>
+      </div>
+    </div>
+    <div class="card" id="statusCard" hidden>
+      <h2>3 · Status</h2>
+      <div id="status"></div>
+    </div>
+  </div>
+</main>
+<script>
+const API = 'http://127.0.0.1:8787';
+const $ = id => document.getElementById(id);
+const PRIV = { PUBLIC_TO_EVERYONE: 'Everyone', MUTUAL_FOLLOW_FRIENDS: 'Friends', FOLLOWER_OF_CREATOR: 'Followers', SELF_ONLY: 'Only me' };
+let S = null, videos = [], cur = null;
+
+async function call(path, body) {
+  const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error || r.status), j); return j;
+}
+
+async function init() {
+  try { S = await call('/api/state'); } catch (e) { $('offline').hidden = false; return; }
+  if (!S.connected) { $('login').hidden = false; return; }
+  $('acct').innerHTML = `<div class="acct"><img src="${S.user.avatar_url}" alt="">${esc(S.user.display_name)} <button class="ghost" id="logout">Disconnect</button></div>`;
+  $('logout').onclick = async () => { await call('/api/logout', {}); location.reload(); };
+  $('postingAs').innerHTML = `Posting to <b>@${esc(S.creator.creator_username)}</b> (${esc(S.creator.creator_nickname)})`;
+  for (const p of S.creator.privacy_level_options) { const o = document.createElement('option'); o.value = p; o.textContent = PRIV[p] || p; $('privacy').appendChild(o); }
+  const ci = S.creator;
+  if (ci.comment_disabled) { $('cComment').disabled = true; }
+  if (ci.duet_disabled) { $('cDuet').disabled = true; }
+  if (ci.stitch_disabled) { $('cStitch').disabled = true; }
+  if (ci.comment_disabled || ci.duet_disabled || ci.stitch_disabled) $('interHint').textContent = 'Some interactions are turned off in your TikTok privacy settings.';
+  videos = await call('/api/videos');
+  $('list').innerHTML = videos.map((v, i) => `<div class="vid" data-i="${i}">${esc(v.title)} <span class="mut">${v.duration}s</span></div>`).join('');
+  document.querySelectorAll('.vid').forEach(el => el.onclick = () => pick(+el.dataset.i));
+  $('app').hidden = false;
+  pick(0);
+}
+
+function pick(i) {
+  cur = videos[i];
+  document.querySelectorAll('.vid').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
+  $('prev').src = `${API}/video/${encodeURIComponent(cur.file)}`;
+  $('title').value = cur.caption; count();
+  const max = S.creator.max_video_post_duration_sec;
+  $('dur').textContent = `Duration ${cur.duration}s · your account allows up to ${max}s`;
+  update();
+}
+
+function count() { $('count').textContent = [...$('title').value].length; }
+
+function update() {
+  const disclose = $('disclose').checked, yb = $('yourBrand').checked, bc = $('branded').checked;
+  $('discloseOpts').hidden = !disclose;
+  // branded content cannot be private
+  const selfOpt = [...$('privacy').options].find(o => o.value === 'SELF_ONLY');
+  if (selfOpt) { selfOpt.disabled = disclose && bc; selfOpt.textContent = selfOpt.disabled ? 'Only me (not available for branded content)' : 'Only me'; if (selfOpt.disabled && $('privacy').value === 'SELF_ONLY') $('privacy').value = ''; }
+  $('discloseHint').textContent = disclose ? (bc ? "Your photo/video will be labeled as 'Paid partnership'." : yb ? "Your photo/video will be labeled as 'Promotional content'." : 'You need to indicate if your content promotes yourself, a third party, or both.') : '';
+  $('consent').innerHTML = disclose && bc
+    ? `By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank">Branded Content Policy</a> and <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Music Usage Confirmation</a>.`
+    : `By posting, you agree to TikTok's <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Music Usage Confirmation</a>.`;
+  const tooLong = cur && cur.duration > S.creator.max_video_post_duration_sec;
+  const reasons = [];
+  if (!$('privacy').value) reasons.push('choose who can view this video');
+  if (disclose && !yb && !bc) reasons.push('indicate what the disclosed content promotes');
+  if (tooLong) reasons.push('this video is longer than your account allows');
+  $('post').disabled = reasons.length > 0;
+  $('draft').disabled = !!tooLong;
+  $('postHint').textContent = reasons.length ? 'To post, ' + reasons.join(' and ') + '.' : '';
+}
+
+['privacy', 'disclose', 'yourBrand', 'branded'].forEach(id => $(id).addEventListener('change', update));
+$('title').addEventListener('input', count);
+
+function showStatus(html) { $('statusCard').hidden = false; $('status').innerHTML = html; $('statusCard').scrollIntoView({ behavior: 'smooth' }); }
+
+async function poll(id, kind) {
+  for (let i = 0; i < 40; i++) {
+    const s = await call('/api/status', { publish_id: id }).catch(e => ({ status: 'ERROR', fail_reason: e.message }));
+    const done = ['PUBLISH_COMPLETE', 'SEND_TO_USER_INBOX', 'FAILED'].includes(s.status);
+    showStatus(`<b>${kind}</b> · publish_id <code>${esc(id)}</code>\nStatus: <b class="${s.status === 'FAILED' ? 'err' : done ? 'ok' : ''}">${esc(s.status)}</b>${s.fail_reason ? ' — ' + esc(s.fail_reason) : ''}\n` +
+      (s.status === 'SEND_TO_USER_INBOX' ? 'Done: open the TikTok app and check your inbox notifications to edit and post the draft.' :
+       s.status === 'PUBLISH_COMPLETE' ? 'Done: the video is posted to your profile.' :
+       'Your video is being processed by TikTok. It can take a few minutes to appear on your profile.'));
+    if (done || s.status === 'ERROR') return;
+    await new Promise(r => setTimeout(r, 3000));
+  }
+}
+
+$('post').onclick = async () => {
+  $('post').disabled = true;
+  try {
+    const r = await call('/api/post', { file: cur.file, title: $('title').value, privacy: $('privacy').value, allowComment: $('cComment').checked, allowDuet: $('cDuet').checked, allowStitch: $('cStitch').checked, aigc: $('aigc').checked, discloseBrand: $('disclose').checked ? { yourBrand: $('yourBrand').checked, branded: $('branded').checked } : null });
+    poll(r.publish_id, 'Direct post');
+  } catch (e) { showStatus(`<span class="err">TikTok did not accept the post: ${esc(e.message)}</span>`); }
+  update();
+};
+$('draft').onclick = async () => {
+  $('draft').disabled = true;
+  try { const r = await call('/api/draft', { file: cur.file }); poll(r.publish_id, 'Draft upload'); }
+  catch (e) { showStatus(`<span class="err">${esc(e.message)}</span>`); }
+  update();
+};
+$('connect').onclick = async () => { const r = await call('/api/auth/start', {}); location.href = r.url; };
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+init();
+</script>
+</body>
+</html>
