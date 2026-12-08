@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Gumo Studio · autorización</title>
+<link rel="icon" href="logo.png">
+<style>
+body{margin:0;background:#141033;color:#f3eefc;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:48px 20px;text-align:center}
+img{width:96px;height:96px;border-radius:50%}
+h1{color:#5fe0a8;margin:16px 0 8px}
+button{font:inherit;font-weight:700;background:#5fe0a8;color:#141033;border:0;border-radius:999px;padding:14px 28px;cursor:pointer;margin-top:18px}
+.err{color:#ff6b5b}
+.muted{color:#b3aacb;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<img src="logo.png" alt="Gumo">
+<h1 id="t">Autorización recibida</h1>
+<p id="m">Pulsa el botón para copiar el código y vuelve a Claude.<br><span class="muted">Authorization received: copy the code and go back to Claude.</span></p>
+<button id="b">Copiar código / Copy code</button>
+<p id="ok" class="muted" hidden>Copiado. Ya puedes cerrar esta pestaña. / Copied. You can close this tab.</p>
+</div>
+<script>
+// Gumo Studio OAuth return page (TikTok / Meta). The code never leaves this page except via the owner's clipboard;
+// it is single-use and expires in minutes. The local tool exchanges it for tokens and stores them on the owner's PC.
+const q = new URLSearchParams(location.search);
+const code = q.get('code'), err = q.get('error') || q.get('error_description');
+if (!code) {
+  document.getElementById('t').textContent = 'No se recibió ningún código';
+  document.getElementById('t').className = 'err';
+  document.getElementById('m').textContent = err ? 'Error: ' + err : 'Vuelve a empezar la autorización desde Claude.';
+  document.getElementById('b').hidden = true;
+}
+document.getElementById('b').onclick = async () => {
+  await navigator.clipboard.writeText(JSON.stringify({ code, state: q.get('state') }));
+  document.getElementById('ok').hidden = false;
+};
+history.replaceState(null, '', location.pathname); // drop the code from the address bar / history
+</script>
+</body>
+</html>
